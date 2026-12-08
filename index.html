@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CodeView 타이핑 시뮬레이터</title>
-<meta name="claude:search" content="수업 시연용 코드 타이핑 시뮬레이터입니다. IntelliJ 모양의 화면에 Java 코드가 한 글자씩 입력되고, 여러 파일, 실행 결과 창, 자동 멈춤 지점, 교사용 메모, 줄과 단어 강조를 지원합니다. 듀얼 모니터에서 학생 화면과 조작 화면을 나눠 쓸 수 있습니다.">
+<meta name="claude:search" content="수업 시연용 코드 타이핑 시뮬레이터입니다. IntelliJ(Java)·PyCharm(Python) 모양의 화면에 코드가 한 글자씩 입력되고, 여러 파일, 실행 결과 창, 자동 멈춤 지점, 교사용 메모, 줄과 단어 강조를 지원합니다. 듀얼 모니터에서 학생 화면과 조작 화면을 나눠 쓸 수 있습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Nanum+Gothic+Coding&display=swap" rel="stylesheet">
 <!--
@@ -16,12 +16,14 @@
   - 주소 끝에 #control        : 조작 화면으로 바로 시작
   - 주소에 ?l=폴더/파일이름    : lessons 폴더의 수업 파일을 불러옴
       예) index.html?l=java/scanner-while2  →  lessons/java/scanner-while2.txt
+      예) index.html?l=pycharm/stack        →  lessons/pycharm/stack.txt
+  - 파일 이름이 .py 이면 PyCharm 모양(Python), 그 밖에는 IntelliJ 모양(Java)
   두 창은 BroadcastChannel로 연결됩니다. (같은 브라우저, 같은 주소여야 함)
   ============================================================
 -->
 <style>
 /* VOICE: 학생 눈에는 진짜 IDE, 교사 손에는 리모컨.
-   IDEA: IntelliJ IDEA New UI 창 그 자체.
+   IDEA: IntelliJ IDEA / PyCharm New UI 창 그 자체.
    PICTURE: 도구 막대, 프로젝트 트리, 탭, 줄 번호, 색칠된 코드, 실행 창.
    COLOUR/TYPE: IntelliJ Dark/Light 색, JetBrains Mono + 나눔고딕코딩.
    LAYOUT: 위 도구 막대 / 왼쪽 트리 / 가운데 편집기+실행 창 / 아래 상태 표시줄. */
@@ -30,11 +32,11 @@
 :root{color-scheme:dark;--fs:22px;--ui:max(12px,calc(var(--fs)*.6))}
 /* IntelliJ Dark 색 */
 body{--bg:#1E1F22;--ch:#2B2D30;--bd:#1E1F22;--line:#393B40;--tx:#BCBEC4;--tx2:#DFE1E5;--dim:#6F737A;--ico:#CED0D6;--sel:#2E436E;--gut:#4B5059;--gutc:#A1A3AB;--cur:#26282E;--caret:#CED0D6;
-  --kw:#CF8E6D;--st:#6AAB73;--nu:#2AACB8;--cm:#7A7E85;--fn:#56A8F5;--sf:#C77DBB;--an:#B3AE60;--inp:#5FB865;
+  --kw:#CF8E6D;--st:#6AAB73;--nu:#2AACB8;--cm:#7A7E85;--fn:#56A8F5;--sf:#C77DBB;--an:#B3AE60;--inp:#5FB865;--bi:#8888C6;--sl:#94558D;--ka:#AA4926;
   --acc:#3574F0;--btn:#393B40;--ok:#5FB865;--hw:rgba(255,207,64,.32);--hl:rgba(255,207,64,.13);--hlb:#FFCF40}
 /* IntelliJ Light 색 (T 키) */
 body.light{color-scheme:light;--bg:#FFFFFF;--ch:#F7F8FA;--bd:#EBECF0;--line:#EBECF0;--tx:#080808;--tx2:#000;--dim:#818594;--ico:#6C707E;--sel:#D5E1FF;--gut:#AEB3C2;--gutc:#767A8A;--cur:#EDF3FF;--caret:#000;
-  --kw:#0033B3;--st:#067D17;--nu:#1750EB;--cm:#8C8C8C;--fn:#00627A;--sf:#871094;--an:#9E880D;--inp:#067D17;
+  --kw:#0033B3;--st:#067D17;--nu:#1750EB;--cm:#8C8C8C;--fn:#00627A;--sf:#871094;--an:#9E880D;--inp:#067D17;--bi:#000080;--sl:#94558D;--ka:#660099;
   --btn:#EBECF0;--ok:#208A3C;--hw:rgba(255,196,0,.45);--hl:rgba(255,196,0,.18);--hlb:#E5A800}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -53,6 +55,7 @@ body{margin:0;display:flex;flex-direction:column;height:100dvh;background:var(--
   <symbol id="i-src" viewBox="0 0 16 16"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.6l1.4 1.5h5.5a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1z" fill="#548AF7" fill-opacity=".3" stroke="#548AF7"/></symbol>
   <symbol id="i-pkg" viewBox="0 0 16 16"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.6l1.4 1.5h5.5a1 1 0 0 1 1 1v6.5a1 1 0 0 1-1 1h-10.5a1 1 0 0 1-1-1z"/><circle cx="8" cy="9" r="1.4" fill="currentColor" stroke="none"/></symbol>
   <symbol id="i-cls" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.8" fill="#548AF7" stroke="none"/><path d="M10.2 6.2a2.7 2.7 0 1 0 0 3.6" stroke="#fff" stroke-width="1.6" fill="none"/></symbol>
+  <symbol id="i-py" viewBox="0 0 16 16"><path d="M7.9 1.3c-2.9 0-3 1.3-3 2.3v1.7h3.2v.6H3.6c-1.3 0-2.3 1-2.3 3s1 3 2.3 3h1.2v-1.7c0-1.2 1-2.2 2.2-2.2h3.2c1 0 1.8-.8 1.8-1.8V3.6c0-1.1-1.2-2.3-4.1-2.3z" fill="#3D7FCE" stroke="none"/><path d="M8.1 14.7c2.9 0 3-1.3 3-2.3v-1.7H7.9v-.6h4.5c1.3 0 2.3-1 2.3-3s-1-3-2.3-3h-1.2v1.7c0 1.2-1 2.2-2.2 2.2H5.8c-1 0-1.8.8-1.8 1.8v2.6c0 1.1 1.2 2.3 4.1 2.3z" fill="#F2C230" stroke="none"/></symbol>
   <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 1.5h5l3 3v10H4zM9 1.5v3h3"/></symbol>
   <symbol id="i-lib" viewBox="0 0 16 16"><path d="M3 2.5v11M6 2.5v11M9 3.2l3 10.3"/></symbol>
   <symbol id="i-play" viewBox="0 0 16 16"><path d="M4.5 3v10l8.5-5z" fill="#5FB865" stroke="none"/></symbol>
@@ -91,7 +94,7 @@ body.ctrl .ide{display:none}
     <div class="pw"><span class="pb" id="pBadge">JS</span><b id="pName">JavaStudy</b><svg class="ic sm"><use href="#i-down"/></svg></div>
     <div class="pw"><svg class="ic"><use href="#i-branch"/></svg>main<svg class="ic sm"><use href="#i-down"/></svg></div>
     <div class="sp"></div>
-    <div class="pw"><svg class="ic"><use href="#i-cls"/></svg><span id="rcName">Main</span><svg class="ic sm"><use href="#i-down"/></svg></div>
+    <div class="pw"><svg class="ic"><use class="lico" href="#i-cls"/></svg><span id="rcName">Main</span><svg class="ic sm"><use href="#i-down"/></svg></div>
     <svg class="ic"><use href="#i-play"/></svg><svg class="ic"><use href="#i-bug"/></svg><svg class="ic"><use href="#i-more"/></svg>
     <span style="width:1.2em"></span><svg class="ic"><use href="#i-search"/></svg><svg class="ic"><use href="#i-gear"/></svg>
   </header>
@@ -141,7 +144,8 @@ body.notree .proj{display:none}
 .caret{display:inline-block;width:2px;height:1.2em;vertical-align:-.22em;background:var(--caret);margin-right:-2px}
 .blink:not(.playing) .caret{animation:blink 1.05s steps(1) infinite}
 @keyframes blink{50%{opacity:0}}
-/* Java 색칠 */
+/* 코드 색칠 (Java·Python 공통, bi: Python 내장 함수, sl: self, ka: 키워드 인자) */
+.bi{color:var(--bi)}.sl{color:var(--sl)}.ka{color:var(--ka)}
 .kw{color:var(--kw)}.st{color:var(--st)}.nu{color:var(--nu)}.cm{color:var(--cm);font-style:italic}.fn{color:var(--fn)}.sf{color:var(--sf);font-style:italic}.an{color:var(--an)}
 </style>
     <main class="edcol">
@@ -168,13 +172,13 @@ body.runon .run{display:flex}
 .wait{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ch);color:var(--dim);border:1px solid var(--line);border-radius:8px;padding:10px 16px;font-size:14px;z-index:5}
 </style>
       <section class="run">
-        <div class="rh"><b>Run</b><span class="rt"><svg class="ic"><use href="#i-cls"/></svg><span id="rName">Main</span><span style="color:var(--dim)">×</span></span><span class="sp"></span><svg class="ic"><use href="#i-more"/></svg><svg class="ic"><use href="#i-min"/></svg></div>
+        <div class="rh"><b>Run</b><span class="rt"><svg class="ic"><use class="lico" href="#i-cls"/></svg><span id="rName">Main</span><span style="color:var(--dim)">×</span></span><span class="sp"></span><svg class="ic"><use href="#i-more"/></svg><svg class="ic"><use href="#i-min"/></svg></div>
         <div class="rb"><div class="rs"><svg class="ic"><use href="#i-rerun"/></svg><svg class="ic" id="rStop"><use href="#i-stop"/></svg></div><pre class="con mono blink" id="con"></pre></div>
       </section>
     </main>
     <nav class="strip R"><span><svg class="ic"><use href="#i-bell"/></svg></span></nav>
   </div>
-  <footer class="sb"><span class="crumb" id="crumb"></span><span id="sbPos">1:1</span><span>LF</span><span>UTF-8</span><span>4 spaces</span></footer>
+  <footer class="sb"><span class="crumb" id="crumb"></span><span id="sbPos">1:1</span><span>LF</span><span>UTF-8</span><span>4 spaces</span><span id="sbLang" hidden></span></footer>
 </div>
 <div class="wait" id="wait" hidden>조작 창을 기다리는 중입니다</div>
 
@@ -288,7 +292,7 @@ kbd{font:11px/1 "JetBrains Mono",monospace;color:var(--dim);border:1px solid var
 <div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dT">
   <div class="box">
     <h2 id="dT">수업 파일</h2>
-    <div class="r"><select id="iList" aria-label="수업 파일 목록"><option value="">목록을 불러오는 중입니다</option></select><input type="text" id="iPath" placeholder="예: java/scanner-while2" aria-label="수업 파일 경로"><button class="pri" id="dLoad">불러오기</button></div>
+    <div class="r"><select id="iList" aria-label="수업 파일 목록"><option value="">목록을 불러오는 중입니다</option></select><input type="text" id="iPath" placeholder="예: java/scanner-while2 또는 pycharm/stack" aria-label="수업 파일 경로"><button class="pri" id="dLoad">불러오기</button></div>
     <p class="note" id="dMsg">저장소 lessons 폴더의 .txt 파일을 불러옵니다. 아래 칸에 직접 붙여 넣고 적용해도 됩니다.</p>
     <textarea id="iSrc" spellcheck="false" aria-label="수업 파일 내용"></textarea>
     <label><input type="checkbox" id="iAuto"> 줄을 바꿀 때 들여쓰기를 한 번에 입력합니다 (IDE 자동 들여쓰기처럼 보입니다)</label>
@@ -304,7 +308,16 @@ package car;
     int a = 1; //@메모 질문하기    ← 교사만 보는 메모 (안 보임, 멈추지 않음)
 === 실행결과 ===                 ← 바로 위 파일의 실행 결과
 첫번째 숫자를 입력하세요
-> 3                             ← "> "로 시작하면 키보드 입력처럼 타이핑됩니다</pre>
+> 3                             ← "> "로 시작하면 키보드 입력처럼 타이핑됩니다
+
+----- Python (파일 이름이 .py 이면 PyCharm 모양) -----
+@프로젝트 PythonStudy
+=== main.py ===
+stack = []
+stack.append(1)  #@멈춤 append 설명   ← Python은 # 로 표시합니다
+#@메모 pop 하기 전에 질문하기
+=== 실행결과 ===
+이름을 입력하세요: >> 홍길동      ← ">>" 뒤는 같은 줄에서 입력됩니다 (input 안내 문구)</pre>
 Space 재생/멈춤 · ←/→ 한 줄 · PageDown 다음 멈춤 · R 처음부터 · End 끝까지 · ↑/↓ 속도 · +/− 글자 · 1~9 파일 바꾸기 · X 실행 · Z 실행 창 · P 프로젝트 창 · T 테마 · F 전체 화면 · H 막대 숨기기 · Esc 강조 지우기
     </details>
     <div class="end"><span class="note">적용하면 처음부터 다시 시작합니다. 내용은 이 브라우저에도 저장됩니다.</span><button id="dCancel">취소</button><button class="pri" id="dOk">적용</button></div>
@@ -371,6 +384,14 @@ const TYPES=/^(void|int|long|double|float|boolean|char|byte|short)$/;
 // 코드를 조각(토큰)으로 나누는 정규식 : 주석 | 문자열 | 문자 | 어노테이션 | 숫자 | 이름 | 공백 | 기호
 const RE=/(\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$))|("(?:\\.|[^"\\\n])*"?)|('(?:\\.|[^'\\\n])*'?)|(@[A-Za-z_]\w*)|(\b\d[\d_]*(?:\.\d+)?[lLfFdD]?\b)|([A-Za-z_$][\w$]*)|(\s+)|(\S)/g;
 
+// ----- Python 색칠 규칙 -----
+// Python 예약어 (주황색)
+const PKW=new Set('False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case'.split(' '));
+// Python 내장 함수·자료형 (PyCharm에서 보라색)
+const PBI=new Set('print input len range int str float bool list dict set tuple type isinstance enumerate zip map filter sorted reversed sum min max abs round open super object iter next any all format repr id hash chr ord divmod pow hex bin oct Exception ValueError TypeError IndexError KeyError ZeroDivisionError StopIteration NameError AttributeError'.split(' '));
+// 코드를 조각(토큰)으로 나누는 정규식 : 주석 | 문자열(f"", 세 따옴표 포함) | 데코레이터 | 숫자 | 이름 | 공백 | 기호
+const PRE=/(#[^\n]*)|((?:[rRbBuUfF]{1,2})?(?:"""[\s\S]*?(?:"""|$)|'''[\s\S]*?(?:'''|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?))|(@[A-Za-z_][\w.]*)|(\b\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?j?\b)|([A-Za-z_가-힣][\w가-힣]*)|(\s+)|(\S)/g;
+
 /* =====================================================================
    3. 공통 도구
    ===================================================================== */
@@ -397,6 +418,7 @@ const send=m=>{try{ch&&ch.postMessage(m)}catch(e){}};
 const S={
   text:SAMPLE,          // 수업 파일 원문 (수업 파일 창에 보이는 내용)
   project:'JavaStudy',  // 프로젝트 이름
+  lang:'java',          // 언어 : 'java'(IntelliJ 모양) 또는 'py'(PyCharm 모양)
   extra:[],             // 트리에만 보일 파일들
   files:[],             // 파일 목록 (각 파일: 이름, 패키지, 코드, 멈춤 위치, 메모, 실행결과, 입력 위치 n)
   fi:0,                 // 지금 보고 있는 파일 번호
@@ -413,7 +435,7 @@ try{const p=JSON.parse(localStorage.getItem('codeview.prefs')||'{}');
   if(typeof p.auto==='boolean')S.auto=p.auto;if(p.spd>=0&&p.spd<SP.length)S.spd=p.spd;
   if(p.fs>=12&&p.fs<=60)S.fs=p.fs;S.light=!!p.light;if(typeof p.tree==='boolean')S.tree=p.tree;}catch(e){}
 const save=()=>{if(isStage)return;try{localStorage.setItem('codeview.prefs',JSON.stringify({text:S.text,auto:S.auto,spd:S.spd,fs:S.fs,light:S.light,tree:S.tree}))}catch(e){}};
-let timer=null,rtimer=null,lastKey='',tabKey='',seen=0,pvFrame=null,dragged=false,md=false,lastPos='',lastHL='';
+let timer=null,rtimer=null,lastKey='',tabKey='',seen=0,pvFrame=null,md=false,mdLi=null,mdNum=false,mdSkip=false,lastPos='',lastHL='';
 const cur=()=>S.files[S.fi];
 
 /* =====================================================================
@@ -421,35 +443,43 @@ const cur=()=>S.files[S.fi];
    ===================================================================== */
 function parseLesson(text){
   text=norm(text);
-  const L={project:'JavaStudy',extra:[],files:[]};
+  const L={project:'',lang:'',extra:[],files:[]};
   // "=== 이름 ===" 줄을 기준으로 나눔 → [머리말, 이름1, 내용1, 이름2, 내용2, ...]
   const parts=text.split(/^===[ \t]*(.+?)[ \t]*===[ \t]*$/m);
   // 머리말에서 @프로젝트, @트리 줄을 읽고, 나머지 줄은 돌려줌
   const head=h=>h.split('\n').filter(line=>{
     let m=line.match(/^@프로젝트\s+(.+)$/);if(m){L.project=m[1].trim();return false}
     m=line.match(/^@트리\s+(.+)$/);if(m){L.extra.push(m[1].trim());return false}
+    m=line.match(/^@언어\s+(.+)$/);if(m){L.lang=/^py/i.test(m[1].trim())?'py':'java';return false}
     return true}).join('\n');
+  const isOut=n=>/^실행\s*결과$/.test(n.trim());
   if(parts.length===1){
     // 구분선이 없으면 전체를 코드 하나로 봄 (코드만 붙여 넣은 경우)
     const c=head(parts[0]).replace(/^\n+/,'').replace(/\s+$/,'');
-    if(c)L.files.push(makeFile('',c));
+    if(!L.lang)L.lang=looksPy(c)?'py':'java';
+    if(c)L.files.push(makeFile('',c,L.lang));
   }else{
     head(parts[0]);
+    // 언어 정하기 : @언어 줄이 없으면 첫 파일 이름이 .py 인지로 정함
+    if(!L.lang){const n=parts.filter((x,i)=>i%2&&!isOut(x))[0]||'';L.lang=/\.py\s*$/i.test(n)?'py':'java'}
     for(let i=1;i<parts.length;i+=2){
       const name=parts[i].trim(),body=(parts[i+1]||'').replace(/^\n/,'').replace(/\s+$/,'');
-      if(/^실행\s*결과$/.test(name)){const f=L.files[L.files.length-1];if(f)f.out=makeOut(body,f,L.project)}
-      else L.files.push(makeFile(name,body));
+      if(isOut(name)){const f=L.files[L.files.length-1];if(f)f.out=makeOut(body,f,L)}
+      else L.files.push(makeFile(name,body,L.lang));
     }
   }
-  if(!L.files.length)L.files.push(makeFile('Main.java',''));
+  if(!L.project)L.project=L.lang==='py'?'PythonStudy':'JavaStudy';
+  if(!L.files.length)L.files.push(makeFile(L.lang==='py'?'main.py':'Main.java','',L.lang));
   return L;
 }
-// 파일 하나 만들기 : //@멈춤, //@메모 표시를 빼서 따로 기억함
-function makeFile(name,raw){
+// 코드만 붙여 넣었을 때 Python인지 짐작 : 줄 끝 ; 이 없고, 줄 끝 : 이나 print( 가 있으면 Python
+function looksPy(c){return !/;[ \t]*(\/\/.*)?$/m.test(c)&&/:[ \t]*(#.*)?$|\bprint\(/m.test(c)}
+// 파일 하나 만들기 : //@멈춤, //@메모 (Python은 #@멈춤, #@메모) 표시를 빼서 따로 기억함
+function makeFile(name,raw,lang){
   const f={name,pkg:'',cls:'',src:'',stops:[],notes:[],out:null,n:0};
   let li=0;                                   // 학생 화면 기준 줄 번호(0부터)
   for(const line of raw?raw.split('\n'):[]){
-    const m=line.match(/\/\/@(멈춤|메모)[ \t]*(.*)$/);
+    const m=line.match(/(?:\/\/|#)@(멈춤|메모)[ \t]*(.*)$/);
     if(!m){f.src+=line+'\n';li++;continue}
     const c=line.slice(0,m.index).replace(/\s+$/,''),stop=m[1]==='멈춤',memo=m[2].trim();
     if(!c.trim()){
@@ -462,6 +492,7 @@ function makeFile(name,raw){
       f.notes.push({at:li,inline:true,stop,memo});li++;
     }
   }
+  if(lang==='py'){f.name=name||'main.py';f.cls=f.name.replace(/^.*\//,'').replace(/\.py$/i,'');return f}
   const p=f.src.match(/^\s*package\s+([\w.]+)\s*;/m);if(p)f.pkg=p[1];
   const c=f.src.match(/public\s+(?:final\s+|abstract\s+)*(?:class|interface|enum|record)\s+(\w+)/)||f.src.match(/(?:class|interface|enum|record)\s+(\w+)/);
   f.cls=c?c[1]:(name||'Main').replace(/\.\w+$/,'');
@@ -469,16 +500,20 @@ function makeFile(name,raw){
   return f;
 }
 // 실행 결과를 "조각" 목록으로 바꿈 : 출력은 한 줄씩, "> 입력"은 한 글자씩(t:1)
-function makeOut(body,f,project){
+//   "안내 문구>> 값" 처럼 쓰면 안내 문구 바로 뒤(같은 줄)에서 입력됨 (Python input("...") 모양)
+function makeOut(body,f,L){
   if(!body.trim())return null;
+  const B='\\',project=L.project;
+  // PyCharm이 실행할 때 맨 위에 보여 주는 python 실행 명령 줄 (흉내)
+  const base=['C:','Users','student','PycharmProjects',project].join(B);
   // IntelliJ가 실행할 때 맨 위에 보여 주는 java 실행 명령 줄 (흉내)
-  const B='\\';
-  const cmd=['"C:','Program Files','Java','jdk-25','bin','java.exe"'].join(B)+' "-javaagent:'+['C:','Program Files','IntelliJ IDEA','lib','idea_rt.jar"'].join(B)
+  const cmd=L.lang==='py'?base+B+['.venv','Scripts','python.exe'].join(B)+' '+base+B+f.name.replace(/\//g,B):['"C:','Program Files','Java','jdk-25','bin','java.exe"'].join(B)+' "-javaagent:'+['C:','Program Files','IntelliJ IDEA','lib','idea_rt.jar"'].join(B)
     +' -Dfile.encoding=UTF-8 -classpath '+['C:','Users','student','IdeaProjects',project,'out','production',project].join(B)+' '+(f.pkg?f.pkg+'.':'')+f.cls;
   const U=[{x:cmd+'\n',c:'sys'}];
   for(const line of body.split('\n')){
-    const m=line.match(/^>\s?(.*)$/);
+    const m=line.match(/^>(?!>)\s?(.*)$/),k=!m&&line.match(/^(.*?)>>\s?(.*)$/);
     if(m){U.push({x:m[1],c:'in',t:1});U.push({x:'\n',c:'in'})}
+    else if(k){if(k[1])U.push({x:k[1],c:'out'});U.push({x:k[2],c:'in',t:1});U.push({x:'\n',c:'in'})}
     else U.push({x:line+'\n',c:'out'});
   }
   U.push({x:'\nProcess finished with exit code 0\n',c:'sys'});
@@ -487,7 +522,7 @@ function makeOut(body,f,project){
 // 수업 내용을 적용하고 처음 상태로 돌림
 function applyText(text,keep=true){
   const L=parseLesson(text);
-  S.text=text;S.project=L.project;S.extra=L.extra;S.files=L.files;S.fi=0;S.hl=null;S.atStop=false;
+  S.text=text;S.project=L.project;S.lang=L.lang;S.extra=L.extra;S.files=L.files;S.fi=0;S.hl=null;S.atStop=false;
   S.playing=false;clearTimeout(timer);clearTimeout(rtimer);
   S.run={on:false,fi:0,k:0,playing:false,wait:false,ok:-1};
   S.files.forEach(f=>{f.n=0;fix(f)});
@@ -495,16 +530,39 @@ function applyText(text,keep=true){
 }
 
 /* =====================================================================
-   7. Java 색칠 : 지금까지 입력된 글자만 색칠 (치는 중인 단어도 자연스럽게)
+   7. 색칠 : 지금까지 입력된 글자만 색칠 (치는 중인 단어도 자연스럽게)
    ===================================================================== */
-function hl(s){
+const hl=s=>S.lang==='py'?hlPy(s):hlJava(s);
+// 공백을 건너뛰고 앞(-1)/뒤(1) 토큰 번호 찾기
+const sigOf=(t,i,d)=>{i+=d;while(i>=0&&i<t.length&&t[i].c==='ws')i+=d;return i>=0&&i<t.length?i:-1};
+const paint=t=>t.map(k=>/^(ws|p|id)$/.test(k.c)?esc(k.t):`<span class="${k.c}">${esc(k.t)}</span>`).join('');
+// Python 색칠
+function hlPy(s){
+  const t=[];let m;PRE.lastIndex=0;
+  while((m=PRE.exec(s))){let c='p';
+    if(m[1])c='cm';else if(m[2])c='st';else if(m[3])c='an';else if(m[4])c='nu';
+    else if(m[5])c=PKW.has(m[5])?'kw':'id';else if(m[6])c='ws';
+    t.push({t:m[0],c});}
+  let dep=0;   // 괄호 깊이 (괄호 안의 "이름=" 은 키워드 인자)
+  t.forEach((k,i)=>{
+    if(k.c==='p'){if('([{'.includes(k.t))dep++;else if(')]}'.includes(k.t))dep=Math.max(0,dep-1);return}
+    if(k.c!=='id')return;
+    const b=sigOf(t,i,-1),a=sigOf(t,i,1),pv=t[b],nx=t[a],dot=pv&&pv.t==='.';
+    if(pv&&pv.t==='def')k.c='fn';                                   // def 뒤 이름 : 파란색
+    else if(k.t==='self'||k.t==='cls')k.c='sl';                     // self : 보라색
+    else if(dep>0&&!dot&&nx&&nx.t==='='){if(!(t[a+1]&&t[a+1].t==='='))k.c='ka'}   // end="" 같은 키워드 인자
+    else if(!dot&&PBI.has(k.t))k.c='bi';                           // print, len 같은 내장 함수
+  });
+  return paint(t);
+}
+// Java 색칠
+function hlJava(s){
   const t=[];let m;RE.lastIndex=0;
   while((m=RE.exec(s))){let c='p';
     if(m[1])c='cm';else if(m[2]||m[3])c='st';else if(m[4])c='an';else if(m[5])c='nu';
     else if(m[6])c=KW.has(m[6])?'kw':'id';else if(m[7])c='ws';
     t.push({t:m[0],c});}
-  // 공백을 건너뛰고 앞/뒤 토큰 찾기
-  const sig=(i,d)=>{i+=d;while(i>=0&&i<t.length&&t[i].c==='ws')i+=d;return t[i]?i:-1};
+  const sig=(i,d)=>sigOf(t,i,d);
   t.forEach((k,i)=>{if(k.c!=='id')return;
     const a=sig(i,1),b=sig(i,-1),nx=t[a],pv=t[b];
     // 이름 뒤에 ( 가 있고 앞에 자료형이 있으면 메서드 선언 (파란색)
@@ -513,7 +571,7 @@ function hl(s){
     else if(pv&&pv.t==='.'){const q=t[sig(b,-1)];
       if(q&&q.c==='id'&&/^[A-Z]/.test(q.t)&&/^([a-z_$]|[A-Z0-9_]+$)/.test(k.t))k.c='sf';}
   });
-  return t.map(k=>/^(ws|p|id)$/.test(k.c)?esc(k.t):`<span class="${k.c}">${esc(k.t)}</span>`).join('');
+  return paint(t);
 }
 
 /* =====================================================================
@@ -525,6 +583,10 @@ function look(){
   document.body.classList.toggle('notree',!S.tree);
   document.documentElement.style.setProperty('--fs',S.fs+'px');
   $('pName').textContent=S.project;
+  // 언어에 따라 IntelliJ / PyCharm 모양 바꾸기
+  const py=S.lang==='py';
+  document.querySelectorAll('.lico').forEach(u=>u.setAttribute('href',py?'#i-py':'#i-cls'));
+  $('sbLang').hidden=!py;$('sbLang').textContent=`Python 3.13 (${S.project})`;
   $('pBadge').textContent=(S.project.replace(/[^A-Za-z가-힣0-9]/g,'').slice(0,2)||'P').toUpperCase();
   $('sFs').textContent=`글자 ${S.fs}`;$('sSpd').textContent=`초당 ${SP[S.spd]}자`;
 }
@@ -535,22 +597,24 @@ function draw(){
   $('stTree').classList.toggle('on',S.tree);$('stRun').classList.toggle('on',S.run.on);
   // 실행 구성 이름 : 실행 결과가 있는 파일
   const rf=S.files[S.run.on?S.run.fi:runIndex()]||f;$('rcName').textContent=rf.cls;
-  $('crumb').innerHTML=[S.project,'src',...(f.pkg?f.pkg.split('.'):[]),f.cls].map(esc).join('<i>›</i>');
+  $('crumb').innerHTML=(S.lang==='py'?[S.project,...f.name.split('/')]:[S.project,'src',...(f.pkg?f.pkg.split('.'):[]),f.cls]).map(esc).join('<i>›</i>');
   if(!isStage){status();list();send({t:'state',s:S})}   // 조작 창이면 학생 화면에 상태 보내기
 }
 // 편집기 탭 : 한 번이라도 연 파일만 탭이 생김
 function drawTabs(){
-  const k=S.files.map((f,i)=>(f.n>0||i===S.fi)?i+(i===S.fi?'*':''):'').join(',')+S.files.length;
+  const k=S.lang+S.files.map((f,i)=>(f.n>0||i===S.fi)?i+(i===S.fi?'*':''):'').join(',')+S.files.length;
   if(k===tabKey&&!isStage)return;tabKey=k;
-  $('tabs').innerHTML=S.files.map((f,i)=>(f.n>0||i===S.fi)?`<div class="tab${i===S.fi?' on':''}"><svg class="ic"><use href="#i-cls"/></svg><span>${esc(f.name)}</span><span class="x">×</span></div>`:'').join('');
+  const icon=f=>S.lang==='py'?(/\.py$/i.test(f.name)?'py':'file'):(/\.java$/.test(f.name)?'cls':'file');
+  $('tabs').innerHTML=S.files.map((f,i)=>(f.n>0||i===S.fi)?`<div class="tab${i===S.fi?' on':''}"><svg class="ic"><use href="#i-${icon(f)}"/></svg><span>${esc(f.name.replace(/^.*\//,''))}</span><span class="x">×</span></div>`:'').join('');
 }
-// 프로젝트 트리 : 패키지별로 묶어서 그림. 아직 안 연 수업 파일은 숨김(새로 만드는 것처럼 보이게)
+// 프로젝트 트리 : 패키지(Python은 폴더)별로 묶어서 그림. 아직 안 연 수업 파일은 숨김(새로 만드는 것처럼 보이게)
 function drawTree(){
+  if(S.lang==='py')return drawTreePy();
   const items=[],have=new Set(S.files.map(f=>f.pkg+'/'+f.name));
   S.files.forEach((f,i)=>{if(f.n>0||i===S.fi)items.push({pkg:f.pkg,name:f.name,cur:i===S.fi})});
   S.extra.forEach(p=>{const a=p.replace(/^src\//,'').split('/'),name=a.pop(),pkg=a.join('.');if(!have.has(pkg+'/'+name))items.push({pkg,name})});
   const g=new Map();items.forEach(it=>{if(!g.has(it.pkg))g.set(it.pkg,[]);g.get(it.pkg).push(it)});
-  const row=(lv,icon,label,cls='',ar='')=>`<div class="tr ${cls}" style="padding-left:${.5+lv*1.2}em"><i class="ar">${ar}</i><svg class="ic"><use href="#i-${icon}"/></svg><span>${label}</span></div>`;
+  const row=treeRow;
   let h=row(0,'folder',`<b>${esc(S.project)}</b>`,'','▾')+row(1,'folder','.idea','','▸')+row(1,'src','src','','▾');
   [...g.keys()].sort((a,b)=>a===''?1:b===''?-1:a.localeCompare(b)).forEach(k=>{
     if(k)h+=row(2,'pkg',esc(k),'','▾');
@@ -559,6 +623,22 @@ function drawTree(){
       h+=row(k?3:2,java?'cls':'file',esc(java?it.name.slice(0,-5):it.name),it.cur?'sel':'');});
   });
   h+=row(1,'file','.gitignore')+row(1,'file',esc(S.project)+'.iml')+row(0,'lib','External Libraries','','▸')+row(0,'file','Scratches and Consoles','','▸');
+  $('tree').innerHTML=h;
+}
+const treeRow=(lv,icon,label,cls='',ar='')=>`<div class="tr ${cls}" style="padding-left:${.5+lv*1.2}em"><i class="ar">${ar}</i><svg class="ic"><use href="#i-${icon}"/></svg><span>${label}</span></div>`;
+// PyCharm 트리 : src 없이 프로젝트 바로 아래에 .venv 폴더와 .py 파일
+function drawTreePy(){
+  const items=[],have=new Set(S.files.map(f=>f.name));
+  S.files.forEach((f,i)=>{if(f.n>0||i===S.fi)items.push({path:f.name,cur:i===S.fi})});
+  S.extra.forEach(p=>{if(!have.has(p))items.push({path:p})});
+  const g=new Map();items.forEach(it=>{const a=it.path.split('/'),name=a.pop(),d=a.join('/');if(!g.has(d))g.set(d,[]);g.get(d).push({...it,name})});
+  const row=treeRow;
+  let h=row(0,'folder',`<b>${esc(S.project)}</b>`,'','▾')+row(1,'folder','.venv','','▸');
+  [...g.keys()].sort((a,b)=>a===''?1:b===''?-1:a.localeCompare(b)).forEach(k=>{
+    if(k)h+=row(1,'folder',esc(k),'','▾');
+    g.get(k).sort((a,b)=>a.name.localeCompare(b.name)).forEach(it=>h+=row(k?2:1,/\.py$/i.test(it.name)?'py':'file',esc(it.name),it.cur?'sel':''));
+  });
+  h+=row(0,'lib','External Libraries','','▸')+row(0,'file','Scratches and Consoles','','▸');
   $('tree').innerHTML=h;
 }
 // 코드 편집기 : 줄 번호, 현재 줄 배경, 커서, 자동 스크롤
@@ -663,7 +743,7 @@ function step(){
   draw();
   // 사람처럼 보이게 : 글자마다 간격을 조금씩 다르게, 줄바꿈·기호 뒤에는 조금 더 쉼
   let d=1000/SP[S.spd]*(.55+Math.random()*.9);
-  if(c==='\n')d*=2.4;else if(/[;{}]/.test(c))d*=1.6;else if(c===' ')d*=1.15;
+  if(c==='\n')d*=2.4;else if(/[;{}:]/.test(c))d*=1.6;else if(c===' ')d*=1.15;
   timer=setTimeout(step,d);
 }
 function play(){const f=cur();if(f.n>=f.src.length){f.n=0;fix(f)}S.playing=true;S.atStop=false;clearTimeout(timer);step()}
@@ -762,7 +842,7 @@ if(isStage){
   const stRo=new ResizeObserver(()=>drawHL());stRo.observe(wrap);
   if(document.fonts)document.fonts.ready.then(()=>drawHL());
   if(!ch)$('wait').textContent='이 브라우저는 창 연결을 지원하지 않습니다';
-  S.files=parseLesson(S.text).files;look();draw();
+  {const L=parseLesson(S.text);S.files=L.files;S.lang=L.lang;S.project=L.project}look();draw();
 }
 
 /* =====================================================================
@@ -803,10 +883,16 @@ else{
     if(listed)return;listed=true;const sel=$('iList');
     const o=location.hostname.match(/^([\w-]+)\.github\.io$/),repo=location.pathname.split('/')[1];
     if(!o||!repo){sel.innerHTML='<option value="">목록은 GitHub Pages에서만 보입니다</option>';return}
-    try{const r=await fetch(`https://api.github.com/repos/${o[1]}/${repo}/git/trees/HEAD?recursive=1`);const j=await r.json();
-      const ps=(j.tree||[]).map(t=>t.path).filter(p=>/^lessons\/.+\.txt$/.test(p)).map(p=>p.slice(8,-4)).sort();
-      sel.innerHTML=`<option value="">수업 파일 고르기 (${ps.length}개)</option>`+ps.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
-    }catch(e){listed=false;sel.innerHTML='<option value="">목록을 가져오지 못했습니다</option>'}
+    const fill=(ps,tag)=>sel.innerHTML=`<option value="">수업 파일 고르기 (${ps.length}개${tag})</option>`+ps.map(p=>`<option value="${esc(p)}">${esc(p)}</option>`).join('');
+    try{const r=await fetch(`https://api.github.com/repos/${o[1]}/${repo}/git/trees/HEAD?recursive=1`);if(!r.ok)throw new Error(r.status);
+      const j=await r.json();if(!j.tree)throw new Error('no tree');
+      const ps=j.tree.map(t=>t.path).filter(p=>/^lessons\/.+\.txt$/.test(p)&&!/^lessons\/colab\//.test(p)).map(p=>p.slice(8,-4)).sort();   // Colab용(lessons/colab)은 colab.html에서만 보임
+      fill(ps,'');try{localStorage.setItem('codeview.list',JSON.stringify(ps))}catch(e){}   // 다음에 못 가져올 때를 위해 저장
+    }catch(e){listed=false;
+      // GitHub 사용 횟수 제한 등으로 못 가져오면, 저장해 둔 목록을 보여 줌
+      let ps=null;try{ps=JSON.parse(localStorage.getItem('codeview.list'))}catch(e2){}
+      if(Array.isArray(ps)&&ps.length)fill(ps,' · 저장해 둔 목록');
+      else sel.innerHTML='<option value="">목록을 가져오지 못했습니다 (아래 칸에 경로를 직접 적어 주십시오)</option>'}
   }
   // lessons/경로.txt 불러오기
   async function fetchLesson(p){
@@ -835,10 +921,12 @@ else{
 
   // ----- 조작 화면 : 파일 버튼, 줄 클릭, 강조 -----
   $('ftabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)switchFile(+b.dataset.f)});
-  lst.addEventListener('mousedown',()=>{md=true});
-  document.addEventListener('mouseup',()=>{
+  // 클릭 처리는 click 대신 mouseup에서 함 : mouseup 때 목록을 다시 그리면 click이 사라지기 때문
+  lst.addEventListener('mousedown',e=>{md=true;mdLi=e.target.closest('.li');mdNum=!!e.target.closest('b');mdSkip=!!e.target.closest('.ni')});
+  const notYet=(f,i)=>{if(lineStart(f,i)>f.n)msg('아직 입력하지 않은 줄입니다. 그 줄까지 입력되면 학생 화면에 강조가 보입니다.')};
+  document.addEventListener('mouseup',e=>{
     if(!md)return;md=false;
-    const sel=getSelection();
+    const sel=getSelection(),f=cur();
     if(sel&&!sel.isCollapsed){
       // 드래그한 글자가 한 줄 안에 있으면 단어 강조
       const box=n=>n&&(n.nodeType===3?n.parentElement:n).closest('.tx');
@@ -846,20 +934,18 @@ else{
       if(ta&&ta===tb){
         const off=(n,o)=>{const r=document.createRange();r.setStart(ta,0);r.setEnd(n,o);return r.toString().length};
         let a=off(sel.anchorNode,sel.anchorOffset),b=off(sel.focusNode,sel.focusOffset);if(a>b)[a,b]=[b,a];
-        S.hl={fi:S.fi,line:+ta.parentElement.dataset.i,a,b};dragged=true;
+        S.hl={fi:S.fi,line:+ta.parentElement.dataset.i,a,b};notYet(f,S.hl.line);
       }
       sel.removeAllRanges();
+    }else if(mdLi&&!mdSkip&&e.target.closest&&e.target.closest('.li')===mdLi){
+      const i=+mdLi.dataset.i;
+      if(mdNum){   // 줄 번호 클릭 → 줄 강조 (한 번 더 누르면 해제)
+        S.hl=(S.hl&&S.hl.a==null&&S.hl.fi===S.fi&&S.hl.line===i)?null:{fi:S.fi,line:i,a:null};if(S.hl)notYet(f,i);
+      }else{       // 줄 내용 클릭 → 그 줄 앞까지 입력된 상태로 이동
+        S.playing=false;clearTimeout(timer);f.n=Math.min(lineStart(f,i),f.src.length);fix(f);S.atStop=false;
+      }
     }
-    draw();
-  });
-  lst.addEventListener('click',e=>{
-    if(dragged){dragged=false;return}
-    const d=e.target.closest('.li');if(!d||e.target.closest('.ni'))return;
-    const i=+d.dataset.i,f=cur();
-    if(e.target.closest('b')){   // 줄 번호 클릭 → 줄 강조 (한 번 더 누르면 해제)
-      S.hl=(S.hl&&S.hl.a==null&&S.hl.fi===S.fi&&S.hl.line===i)?null:{fi:S.fi,line:i,a:null};draw();return}
-    // 줄 내용 클릭 → 그 줄 앞까지 입력된 상태로 이동
-    S.playing=false;clearTimeout(timer);f.n=Math.min(lineStart(f,i),f.src.length);fix(f);S.atStop=false;draw();
+    mdLi=null;draw();
   });
 
   // ----- 키보드 -----
